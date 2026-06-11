@@ -1,0 +1,209 @@
+Это я себе:
+
+
+Создай универсальный Telegram Gateway Service на Python (FastAPI) для размещения на Replit.
+
+Контекст:
+
+- Используется Terrasoft Creatio 7.18.5.
+- В системе уже реализованы объекты, события и бизнес-процессы.
+- Ранее Creatio отправляла уведомления напрямую в Telegram Bot API.
+- Необходимо использовать Replit как промежуточный шлюз между Creatio и Telegram.
+- Вся бизнес-логика остается в Creatio.
+- Сервис не должен содержать информации о бизнес-процессах.
+- Сервис должен только принимать команды от Creatio и пересылать их в Telegram.
+
+Основные требования:
+
+Использовать:
+
+- FastAPI
+- requests или httpx
+- переменные окружения:
+  - TELEGRAM_BOT_TOKEN
+  - TELEGRAM_CHAT_ID
+  - API_KEY
+
+Создать endpoint:
+
+POST /send
+
+Авторизация:
+
+Заголовок:
+
+X-API-Key
+
+При неверном ключе возвращать HTTP 401.
+
+Поддерживаемые типы сообщений:
+
+1. Текстовое сообщение
+
+{
+  "type": "text",
+  "text": "Текст уведомления",
+  "parse_mode": "HTML"
+}
+
+Отправлять через sendMessage.
+
+2. Фото
+
+{
+  "type": "photo",
+  "photo": "https://example.com/image.jpg",
+  "caption": "Подпись",
+  "parse_mode": "HTML"
+}
+
+Отправлять через sendPhoto.
+
+3. Документ
+
+{
+  "type": "document",
+  "document": "https://example.com/file.pdf",
+  "caption": "Документ по заявке"
+}
+
+Отправлять через sendDocument.
+
+4. Видео
+
+{
+  "type": "video",
+  "video": "https://example.com/video.mp4",
+  "caption": "Видео"
+}
+
+Отправлять через sendVideo.
+
+5. Аудио
+
+{
+  "type": "audio",
+  "audio": "https://example.com/audio.mp3",
+  "caption": "Аудиофайл"
+}
+
+Отправлять через sendAudio.
+
+6. Голосовое сообщение
+
+{
+  "type": "voice",
+  "voice": "https://example.com/voice.ogg"
+}
+
+Отправлять через sendVoice.
+
+7. Стикер
+
+{
+  "type": "sticker",
+  "sticker": "CAACAgIAAxkBA..."
+}
+
+Отправлять через sendSticker.
+
+8. Группа медиа
+
+{
+  "type": "media_group",
+  "media": [
+    {
+      "type": "photo",
+      "media": "https://example.com/1.jpg"
+    },
+    {
+      "type": "photo",
+      "media": "https://example.com/2.jpg"
+    }
+  ]
+}
+
+Отправлять через sendMediaGroup.
+
+9. Сообщение с кнопками
+
+{
+  "type": "text",
+  "text": "Открыть заявку",
+  "reply_markup": {
+    "inline_keyboard": [
+      [
+        {
+          "text": "Открыть",
+          "url": "https://creatio.company.ru/record/123"
+        }
+      ]
+    ]
+  }
+}
+
+Поддерживать передачу reply_markup без изменений.
+
+10. HTML-разметка
+
+Поддерживать:
+
+- <b>
+- <i>
+- <u>
+- <s>
+- <code>
+- <pre>
+- ссылки
+
+11. Ответ API
+
+Успех:
+
+{
+  "success": true,
+  "telegram_message_id": 12345
+}
+
+Ошибка:
+
+{
+  "success": false,
+  "error": "Описание ошибки"
+}
+
+Дополнительные endpoint:
+
+GET /health
+
+Ответ:
+
+{
+  "status": "ok"
+}
+
+GET /
+
+Ответ:
+
+{
+  "service": "Telegram Gateway",
+  "status": "running"
+}
+
+Нефункциональные требования:
+
+- логирование всех запросов;
+- логирование ошибок Telegram API;
+- таймауты;
+- обработка исключений;
+- валидация входящего JSON;
+- асинхронная реализация;
+- готовность к нагрузке минимум 1000 сообщений в сутки;
+- код должен быть полностью готов к деплою в Replit.
+
+Важно:
+
+Creatio самостоятельно формирует содержимое уведомлений.
+
+Шлюз является универсальным транспортным слоем между Creatio и Telegram и не должен содержать никакой бизнес-логики.

@@ -1,45 +1,54 @@
-# [Project name]
+# Telegram Gateway
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+A universal, secure HTTP gateway between Terrasoft Creatio 7.18.5 and the Telegram Bot API. Creatio sends structured or raw Telegram API calls to this service; the service authenticates, proxies, and returns the result — with no business logic of its own.
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
-- `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
+- `python3 /home/runner/workspace/artifacts/api-server/main.py` — start the gateway (port from `$PORT`, defaults to 8080)
+- Workflow: `artifacts/api-server: API Server` — managed by Replit
 
 ## Stack
 
-- pnpm workspaces, Node.js 24, TypeScript 5.9
-- API: Express 5
-- DB: PostgreSQL + Drizzle ORM
-- Validation: Zod (`zod/v4`), `drizzle-zod`
-- API codegen: Orval (from OpenAPI spec)
-- Build: esbuild (CJS bundle)
+- Python 3.11 + FastAPI 0.136 + Uvicorn
+- httpx for async HTTP calls to Telegram Bot API
+- No database — pure stateless proxy
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `artifacts/api-server/main.py` — entire gateway service (all endpoints, auth, logging)
+- `artifacts/api-server/requirements.txt` — Python dependencies
+- `.replit-artifact/artifact.toml` — service port/path config
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- **Stateless proxy** — no DB, no queue. The service is pure transport; Creatio owns all business logic.
+- **Two endpoint modes** — `/api/send` for typed messages (backward compat), `/api/telegram` for raw universal proxy.
+- **chat_id injection** — if payload omits `chat_id`, the service fills it from `TELEGRAM_CHAT_ID` env var; if present, the caller's value wins.
+- **Method name allowlist via regex** — only `^[a-zA-Z][a-zA-Z0-9]{1,63}$` method names are forwarded to Telegram, preventing injection.
+- **1 MB payload limit** — guards against accidental oversized requests.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- `POST /api/send` — typed Telegram messages: text, photo, document, video, audio, voice, sticker, media_group, with `reply_markup` support and HTML parse mode.
+- `POST /api/telegram` — universal proxy: any Telegram Bot API method, any payload. Creatio only needs to change its URL and add `X-API-Key`.
+- `GET /api/healthz` — `{"status": "ok"}` — used by deployment health checks.
+- `GET /api/` — `{"service": "Telegram Gateway", "status": "running"}`.
+
+## Creatio integration
+
+Minimal change required on Creatio side:
+1. Replace `https://api.telegram.org/bot<TOKEN>/<METHOD>` with `https://<replit-domain>/api/telegram`
+2. Move from per-request URL method to JSON body: `{"method": "sendMessage", "payload": {...}}`
+3. Add header: `X-API-Key: <your key>`
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+- Service must be a pure transport layer — no business logic, no Creatio-specific code.
+- Python / FastAPI stack.
+- All credentials (TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, API_KEY) stored as env vars.
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
-
-## Pointers
-
-- See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details
+- Python packages must be installed via `python3 -m pip install` (not `pip` — not in PATH in Replit's NixOS).
+- Run command uses absolute path: `python3 /home/runner/workspace/artifacts/api-server/main.py`.
+- `NODE_ENV=development` triggers uvicorn `reload=True` automatically.

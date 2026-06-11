@@ -1,4 +1,4 @@
-modules = ["nodejs-24"]
+modules = ["nodejs-24", "python-3.11"]
 
 [deployment]
 router = "application"
@@ -18,3 +18,17 @@ expertMode = true
 [postMerge]
 path = "scripts/post-merge.sh"
 timeoutMs = 20000
+
+[userenv]
+
+[userenv.shared]
+TELEGRAM_BOT_TOKEN = "1817107362:AAG116C0jP0u2Ppxa7MrWZK3MH0DQ8TzbkM"
+TELEGRAM_CHAT_ID = "-1001256024068"
+API_KEY = "8f3d2b7c-91e4-4a7a-b4f6-123456789abc"
+
+[nix]
+channel = "stable-25_05"
+
+[[ports]]
+localPort = 8080
+externalPort = 80

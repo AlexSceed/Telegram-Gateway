@@ -1,0 +1,111 @@
+Дополнительное требование: универсальный прокси для Telegram Bot API
+
+Помимо типизированных endpoint и форматов сообщений, реализовать поддержку вызова любого метода Telegram Bot API.
+
+Endpoint:
+
+POST /telegram
+
+Авторизация:
+
+X-API-Key
+
+Формат запроса:
+
+{
+  "method": "sendMessage",
+  "payload": {
+    "text": "Тестовое сообщение",
+    "parse_mode": "HTML"
+  }
+}
+
+Логика работы:
+
+1. Сервис получает название метода Telegram API.
+2. Автоматически добавляет chat_id из переменной окружения TELEGRAM_CHAT_ID, если он отсутствует в payload.
+3. Выполняет запрос к:
+
+https://api.telegram.org/bot<TOKEN>/<METHOD>
+
+4. Возвращает ответ Telegram API в исходном виде.
+
+Примеры использования:
+
+Отправка сообщения:
+
+{
+  "method": "sendMessage",
+  "payload": {
+    "text": "Новое уведомление"
+  }
+}
+
+Отправка фото:
+
+{
+  "method": "sendPhoto",
+  "payload": {
+    "photo": "https://example.com/image.jpg",
+    "caption": "Фото"
+  }
+}
+
+Отправка документа:
+
+{
+  "method": "sendDocument",
+  "payload": {
+    "document": "https://example.com/report.pdf"
+  }
+}
+
+Отправка опроса:
+
+{
+  "method": "sendPoll",
+  "payload": {
+    "question": "Подтвердить заявку?",
+    "options": [
+      "Да",
+      "Нет"
+    ]
+  }
+}
+
+Отправка сообщения с inline-кнопками:
+
+{
+  "method": "sendMessage",
+  "payload": {
+    "text": "Открыть запись",
+    "reply_markup": {
+      "inline_keyboard": [
+        [
+          {
+            "text": "Открыть",
+            "url": "https://creatio.company.ru/record/123"
+          }
+        ]
+      ]
+    }
+  }
+}
+
+Требования безопасности:
+
+- Разрешать вызов только методов Telegram Bot API.
+- Проверять, что method соответствует допустимому формату имени метода.
+- Ограничить максимальный размер payload.
+- Логировать method и результат выполнения.
+- Не логировать TELEGRAM_BOT_TOKEN.
+- Возвращать код и текст ошибки Telegram API без изменений.
+
+Приоритет обработки:
+
+1. Если используется endpoint /telegram — выполнять универсальный вызов.
+2. Если используется endpoint /send — использовать встроенную типизированную логику для обратной совместимости.
+
+Цель:
+
+Сделать сервис универсальным шлюзом между Creatio и Telegram, не требующим доработок при появлении новых типов уведомлений или новых методов Telegram Bot API.
